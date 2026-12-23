@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>PAC-PULSE — Jeu d'Arcade Moderne PWA</title>
+  <meta name="description" content="PAC-PULSE : une réinterprétation moderne de Pac-Man en PWA avec effets visuels et sonores haut de gamme, couleurs vives et niveaux progressifs." />
+  <meta name="theme-color" content="#070B14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="PAC-PULSE" />
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700&family=Outfit:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main class="app-shell">
+    <!-- En-tête & Contrôles rapides -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <path d="M16 16 L26.5 9.2 A13 13 0 1 0 26.5 22.8 Z" fill="#FFD400" />
+            <circle cx="16.5" cy="9.5" r="1.7" fill="#070B14" />
+            <circle cx="27" cy="16" r="2.6" fill="#FF3D68" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>PAC-PULSE</h1>
+          <div id="hudTheme" class="brand-sub">Riviera Électrique</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="btnInstall" class="icon-btn install-btn" hidden aria-label="Installer l'application">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+          </svg>
+          <span>Installer</span>
+        </button>
+
+        <button id="btnMusic" class="icon-btn" aria-label="Activer ou couper la musique" title="Ambiance">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13" />
+            <circle cx="6" cy="18" r="3" />
+            <circle cx="18" cy="16" r="3" />
+          </svg>
+        </button>
+
+        <button id="btnMute" class="icon-btn" aria-label="Couper le son" title="Son (M)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+        </button>
+
+        <button id="btnPause" class="icon-btn" aria-label="Pause" title="Pause (Espace)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+            <line x1="9" y1="6" x2="9" y2="18" />
+            <line x1="15" y1="6" x2="15" y2="18" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Bandeau HUD -->
+    <section class="hud-strip" aria-label="Tableau de bord">
+      <div class="hud-cell">
+        <span class="hud-label">Score</span>
+        <span id="hudScore" class="hud-value accent">0</span>
+      </div>
+      <div class="hud-cell">
+        <span class="hud-label">Record</span>
+        <span id="hudBest" class="hud-value">0</span>
+      </div>
+      <div class="hud-cell">
+        <span class="hud-label">Niveau</span>
+        <span id="hudLevel" class="hud-value level-val">NIV. 1</span>
+      </div>
+      <div id="hudLives" class="lives-row" aria-label="Vies restantes"></div>
+    </section>
+
+    <!-- Jauge de progression du niveau -->
+    <div class="progress-track" aria-label="Progression du niveau">
+      <div id="levelProgressFill" class="progress-fill"></div>
+    </div>
+
+    <!-- Jauge Mode Power -->
+    <div id="powerBarWrap" class="power-bar-wrap" hidden>
+      <span class="power-label">MODE POWER</span>
+      <div class="power-track">
+        <div id="powerBarFill" class="power-fill"></div>
+      </div>
+    </div>
+
+    <!-- Plateau Canvas + Overlays -->
+    <section id="stageCard" class="stage-card" aria-label="Zone de jeu">
+      <canvas id="gameCanvas" width="532" height="588"></canvas>
+
+      <div id="gameOverlay" class="game-overlay is-visible" role="dialog" aria-modal="true">
+        <div class="overlay-box">
+          <div id="ovBadge" class="ov-badge">ARCADE PWA</div>
+          <h2 id="ovTitle" class="ov-title">PAC-PULSE</h2>
+          <p id="ovDesc" class="ov-desc"></p>
+          <div id="ovStats" class="ov-stats"></div>
+          <div class="ov-actions">
+            <button id="ovPrimaryBtn" class="btn-primary">Lancer la partie</button>
+            <button id="ovSecondaryBtn" class="btn-secondary" hidden>Recommencer</button>
+          </div>
+          <p class="controls-hint">Clavier : Flèches / ZQSD / WASD • Mobile : Glisser ou Pad</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- D-Pad tactile mobile -->
+    <nav class="touch-controls" aria-label="Commandes directionnelles">
+      <button class="dpad-btn dpad-up" data-dir="UP" aria-label="Haut">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+      </button>
+      <button class="dpad-btn dpad-left" data-dir="LEFT" aria-label="Gauche">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <button class="dpad-btn dpad-down" data-dir="DOWN" aria-label="Bas">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <button class="dpad-btn dpad-right" data-dir="RIGHT" aria-label="Droite">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </nav>
+  </main>
+
+  <div id="installToast" class="install-toast" role="status">
+    Pour installer sur iPhone / iPad : appuie sur <strong>Partager</strong> puis <strong>Sur l'écran d'accueil</strong>.
+  </div>
+
+  <script src="./audio.js"></script>
+  <script src="./levels.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>
