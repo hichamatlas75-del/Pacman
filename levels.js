@@ -187,12 +187,12 @@ function getLevelConfig(levelNumber) {
   const cycle = Math.floor((levelNumber - 1) / LEVEL_THEMES.length);
   const theme = LEVEL_THEMES[idx];
 
-  // Courbe de progression fluide : chaque niveau accélère et rend les fantômes plus tactiques
-  const pacSpeed = Math.min(7.8, 5.5 + (levelNumber - 1) * 0.22);
-  const ghostSpeed = Math.min(7.4, 4.75 + (levelNumber - 1) * 0.26);
-  const frightDuration = Math.max(2.6, 7.6 - (levelNumber - 1) * 0.58);
-  const scatterScale = Math.max(0.45, 1 - (levelNumber - 1) * 0.08);
-  const releaseDelay = Math.max(1.2, 3.6 - (levelNumber - 1) * 0.3);
+  // Courbe de progression nerveuse et réactive dès le niveau 1
+  const pacSpeed = Math.min(10.2, 7.3 + (levelNumber - 1) * 0.32);
+  const ghostSpeed = Math.min(9.4, 6.2 + (levelNumber - 1) * 0.34);
+  const frightDuration = Math.max(2.6, 7.2 - (levelNumber - 1) * 0.52);
+  const scatterScale = Math.max(0.45, 0.9 - (levelNumber - 1) * 0.08);
+  const releaseDelay = Math.max(0.8, 2.2 - (levelNumber - 1) * 0.22);
   const fruitBonus = Math.round(theme.fruit.points * (1 + cycle * 0.6));
 
   return {
@@ -202,8 +202,8 @@ function getLevelConfig(levelNumber) {
     theme,
     pacSpeed,
     ghostSpeed,
-    frightSpeed: Math.max(2.6, ghostSpeed * 0.56),
-    eatenSpeed: 10.5,
+    frightSpeed: Math.max(3.4, ghostSpeed * 0.58),
+    eatenSpeed: 13.5,
     frightDuration,
     scatterScale,
     releaseDelay,

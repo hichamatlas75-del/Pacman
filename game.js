@@ -172,31 +172,33 @@
         }
       });
 
-      // Swipe tactile sur le plateau
+      // Swipe tactile ultra-réactif sur le plateau
       const stageTarget = this.canvas;
       stageTarget.addEventListener('touchstart', (e) => {
         if (!e.touches.length) return;
+        e.preventDefault();
         const t = e.touches[0];
         this.touchStart = { x: t.clientX, y: t.clientY };
         this.sound.init();
-      }, { passive: true });
+      }, { passive: false });
 
       stageTarget.addEventListener('touchmove', (e) => {
         if (!this.touchStart || !e.touches.length) return;
+        e.preventDefault();
         const t = e.touches[0];
         const dx = t.clientX - this.touchStart.x;
         const dy = t.clientY - this.touchStart.y;
-        const threshold = 18;
+        const threshold = 10;
         if (Math.hypot(dx, dy) >= threshold) {
           if (Math.abs(dx) > Math.abs(dy)) {
             this._queueDirection(dx > 0 ? DIRS.RIGHT : DIRS.LEFT);
           } else {
             this._queueDirection(dy > 0 ? DIRS.DOWN : DIRS.UP);
           }
-          // Réinitialise le point d'ancrage pour enchaîner les virages d'un seul doigt !
+          // Réinitialise le point d'ancrage pour enchaîner les virages instantanément
           this.touchStart = { x: t.clientX, y: t.clientY };
         }
-      }, { passive: true });
+      }, { passive: false });
 
       stageTarget.addEventListener('touchend', () => {
         this.touchStart = null;
@@ -316,6 +318,9 @@
       }
       if (this.pac) {
         this.pac.nextDir = dir;
+        if (this.state === 'ready' && this.stateTimer < 0.45) {
+          this.state = 'playing';
+        }
       }
     }
 
@@ -332,7 +337,7 @@
       this._loadLevel(1, false);
       this._hideOverlay();
       this.state = 'ready';
-      this.stateTimer = 1.15;
+      this.stateTimer = 0.55;
       this.sound.playLevelStart();
       this._updateHUD();
     }
@@ -347,7 +352,7 @@
       this._loadLevel(this.levelNumber, false);
       this._hideOverlay();
       this.state = 'ready';
-      this.stateTimer = 1.15;
+      this.stateTimer = 0.55;
       this.sound.playLevelStart();
       this._updateHUD();
     }
@@ -677,8 +682,8 @@
       }
 
       if (this.state === 'dying') {
-        this.pac.deathAnim += dt * 1.15;
-        if (this.pac.deathAnim >= 1.25) {
+        this.pac.deathAnim += dt * 1.75;
+        if (this.pac.deathAnim >= 1.15) {
           this.lives -= 1;
           this._updateHUD();
           if (this.lives <= 0) {
@@ -687,7 +692,7 @@
           } else {
             this._resetActors();
             this.state = 'ready';
-            this.stateTimer = 0.95;
+            this.stateTimer = 0.5;
           }
         }
         return;
@@ -755,7 +760,7 @@
 
     _updatePac(dt) {
       const p = this.pac;
-      const speed = this.levelCfg.pacSpeed * (this.frightTimer > 0 ? 1.07 : 1.0);
+      const speed = this.levelCfg.pacSpeed * (this.frightTimer > 0 ? 1.09 : 1.0);
       const step = speed * dt;
 
       // Inversion instantanée autorisée à tout moment
@@ -769,9 +774,9 @@
       const cy = row + 0.5;
       const distToCenter = Math.hypot(p.x - cx, p.y - cy);
 
-      // Virage fluide avec tolérance de coin (corner-cutting arcade)
+      // Virage arcade ultra-réactif (large fenêtre corner-cutting de 0.40 tuile)
       if (p.nextDir !== DIRS.NONE && (p.nextDir.x !== p.dir.x || p.nextDir.y !== p.dir.y)) {
-        if (distToCenter <= Math.max(0.24, step * 1.45)) {
+        if (distToCenter <= Math.max(0.40, step * 1.8)) {
           if (this._isWalkableForPac(col + p.nextDir.x, row + p.nextDir.y)) {
             p.x = cx;
             p.y = cy;
@@ -780,30 +785,33 @@
         }
       }
 
-      // Déplacement sur l'axe actuel
+      // Déplacement sur l'axe actuel (recalcule la tuile si virage effectué)
       if (p.dir !== DIRS.NONE) {
+        const curCol = Math.floor(p.x);
+        const curRow = Math.floor(p.y);
+        const curCx = curCol + 0.5;
+        const curCy = curRow + 0.5;
         const nextX = p.x + p.dir.x * step;
         const nextY = p.y + p.dir.y * step;
 
-        // Vérifie si le prochain pas franchit le centre vers un mur
-        const targetCol = col + p.dir.x;
-        const targetRow = row + p.dir.y;
+        const targetCol = curCol + p.dir.x;
+        const targetRow = curRow + p.dir.y;
         const blockedAhead = !this._isWalkableForPac(targetCol, targetRow);
 
         let moved = false;
         if (blockedAhead) {
-          if (p.dir.x > 0 && nextX >= cx) { p.x = cx; }
-          else if (p.dir.x < 0 && nextX <= cx) { p.x = cx; }
-          else if (p.dir.y > 0 && nextY >= cy) { p.y = cy; }
-          else if (p.dir.y < 0 && nextY <= cy) { p.y = cy; }
+          if (p.dir.x > 0 && nextX >= curCx) { p.x = curCx; }
+          else if (p.dir.x < 0 && nextX <= curCx) { p.x = curCx; }
+          else if (p.dir.y > 0 && nextY >= curCy) { p.y = curCy; }
+          else if (p.dir.y < 0 && nextY <= curCy) { p.y = curCy; }
           else { p.x = nextX; p.y = nextY; moved = true; }
         } else {
           p.x = nextX;
           p.y = nextY;
           moved = true;
-          // Auto-alignement doux sur le rail du couloir
-          if (p.dir.x !== 0) p.y += (cy - p.y) * Math.min(1, dt * 18);
-          if (p.dir.y !== 0) p.x += (cx - p.x) * Math.min(1, dt * 18);
+          // Auto-alignement vif sur le rail du couloir
+          if (p.dir.x !== 0) p.y += (curCy - p.y) * Math.min(1, dt * 28);
+          if (p.dir.y !== 0) p.x += (curCx - p.x) * Math.min(1, dt * 28);
         }
 
         // Portail horizontal (ligne 9)
@@ -811,7 +819,7 @@
         else if (p.x >= COLS) p.x -= COLS;
 
         if (moved) {
-          p.mouthPhase += dt * 17;
+          p.mouthPhase += dt * 24;
           p.angle = Math.atan2(p.dir.y, p.dir.x);
           // Traînée lumineuse moderne
           if (Math.random() < (this.frightTimer > 0 ? 0.72 : 0.34)) {
@@ -819,8 +827,8 @@
               x: p.x * TILE,
               y: p.y * TILE,
               r: this.frightTimer > 0 ? 7.5 : 5.2,
-              life: 0.24,
-              maxLife: 0.24,
+              life: 0.2,
+              maxLife: 0.2,
               color: this.frightTimer > 0 ? this.levelCfg.theme.power : '#FFD400'
             });
           }
@@ -943,7 +951,7 @@
 
         // 2. Sortie propre vers (9.5, 7.5)
         if (g.mode === 'exiting') {
-          const exitSpeed = 3.8 * dt;
+          const exitSpeed = 5.8 * dt;
           if (Math.abs(g.x - 9.5) > 0.06) {
             g.x += Math.sign(9.5 - g.x) * Math.min(exitSpeed, Math.abs(9.5 - g.x));
             g.dir = 9.5 > g.x ? DIRS.RIGHT : DIRS.LEFT;
@@ -974,7 +982,7 @@
         const cy = row + 0.5;
 
         // Retour à la maison en mode yeux ('eaten')
-        if (g.mode === 'eaten' && col === 9 && row === 7 && Math.hypot(g.x - 9.5, g.y - 7.5) <= 0.25) {
+        if (g.mode === 'eaten' && col === 9 && row === 7 && Math.hypot(g.x - 9.5, g.y - 7.5) <= 0.38) {
           g.x = 9.5;
           g.y = 9.5;
           g.mode = 'exiting';
@@ -1115,7 +1123,7 @@
         if (this.state === 'levelclear') {
           this._showOverlay('levelclear');
         }
-      }, 650);
+      }, 350);
     }
 
     _updateFX(dt) {
